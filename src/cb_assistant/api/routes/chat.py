@@ -33,6 +33,7 @@ from cb_assistant.auth.rbac import Permission
 from cb_assistant.domain import Principal
 from cb_assistant.errors import CBError
 from cb_assistant.logging import bind_log_context, get_logger
+from cb_assistant.observability.langsmith import build_trace_config
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 _logger = get_logger(__name__)
@@ -44,20 +45,16 @@ def _build_runnable_config(
     thread_id: str,
     principal: Principal,
     request_id: str | None = None,
+    *,
+    settings: Any | None = None,
 ) -> dict[str, Any]:
     """Build LangGraph + LangSmith config carrying thread_id, metadata, and role tags."""
-    metadata: dict[str, Any] = {
-        "user_id": principal.user_id,
-        "role": principal.role.value,
-        "department": principal.department.value,
-    }
-    if request_id:
-        metadata["request_id"] = request_id
-    return {
-        "configurable": {"thread_id": thread_id},
-        "metadata": metadata,
-        "tags": [principal.role.value],
-    }
+    return build_trace_config(
+        thread_id,
+        principal,
+        request_id=request_id,
+        settings=settings,
+    )
 
 
 def _sse(event: str, payload: dict[str, Any]) -> ServerSentEvent:

@@ -23,6 +23,7 @@ from cb_assistant.config import Settings, get_settings
 from cb_assistant.domain import Principal
 from cb_assistant.errors import AuthzError, CBError, InvalidRequest, MCPError, ToolTimeoutError
 from cb_assistant.observability.audit import AuditEvent, AuditLogger, AuditOutcome
+from cb_assistant.observability.langsmith import redact_trace_payload
 from cb_assistant.tools.base import (
     BaseTool,
     ToolResult,
@@ -120,7 +121,12 @@ class ToolGateway:
         if not self._should_trace():
             return await tool.run(principal, validated_args)
 
-        @traceable(run_type="tool", name=tool.name)
+        @traceable(
+            run_type="tool",
+            name=tool.name,
+            process_inputs=redact_trace_payload,
+            process_outputs=redact_trace_payload,
+        )
         async def _traced_run(
             *,
             user_id: str,

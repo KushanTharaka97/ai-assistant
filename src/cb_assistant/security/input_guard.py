@@ -10,8 +10,10 @@ from __future__ import annotations
 
 import re
 from enum import StrEnum
+from typing import Any
 
 import structlog
+from langsmith import traceable
 from pydantic import BaseModel, ConfigDict
 
 from cb_assistant.domain import Principal, Role
@@ -24,6 +26,13 @@ from cb_assistant.security.injection import (
 from cb_assistant.security.pii import PIIKind, redact_pii
 
 logger = structlog.get_logger(__name__)
+
+
+def _redact_guard_trace(data: Any) -> Any:
+    """Lazy wrapper avoiding circular import between `security` and `observability`."""
+    from cb_assistant.observability.langsmith import redact_trace_payload
+
+    return redact_trace_payload(data)
 
 MAX_INPUT_LENGTH = 2000
 
@@ -93,6 +102,12 @@ class InputGuard:
         self._classifier = classifier
         self._classifier_timeout_seconds = classifier_timeout_seconds
 
+    @traceable(
+        run_type="chain",
+        name="input_guard",
+        process_inputs=_redact_guard_trace,
+        process_outputs=_redact_guard_trace,
+    )
     async def inspect(
         self,
         text: str,

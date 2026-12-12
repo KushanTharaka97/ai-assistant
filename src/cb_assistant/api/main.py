@@ -26,6 +26,7 @@ from cb_assistant.logging import configure_logging, get_logger
 from cb_assistant.memory.long_term import LongTermMemoryStore
 from cb_assistant.memory.short_term import open_checkpointer
 from cb_assistant.observability.audit import AuditLogger
+from cb_assistant.observability.langsmith import configure_langsmith
 from cb_assistant.tools import MCPClientWrapper, ToolGateway, create_default_registry
 
 FeedbackHandler = Callable[[dict[str, Any]], Awaitable[None]]
@@ -85,6 +86,7 @@ def create_app(
 
         cfg = settings if settings is not None else get_settings()
         configure_logging()
+        configure_langsmith(cfg)
         _logger.info("api.startup", env=cfg.app_env)
 
         async with AsyncExitStack() as stack:

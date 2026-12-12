@@ -18,10 +18,12 @@ from typing import Any
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 from langchain_core.runnables import Runnable
 from langgraph.constants import TAG_NOSTREAM
+from langsmith import traceable
 
 from cb_assistant.agents.events import EventEmitter, emit_activity_event
 from cb_assistant.agents.rlm.sandbox import SandboxViolation, validate_plan_ast
 from cb_assistant.llm.gemini import ainvoke_chat, get_chat_model
+from cb_assistant.observability.langsmith import redact_trace_payload
 
 _PROMPT_PATH = Path(__file__).resolve().parents[2] / "llm" / "prompts" / "rlm_planner.md"
 _CODE_BLOCK_RE = re.compile(r"```(?:python|py)?\s*(.*?)```", re.DOTALL)
@@ -61,6 +63,12 @@ def extract_python_code(raw_text: str) -> str:
     return match.group(1).strip() if match else text
 
 
+@traceable(
+    run_type="chain",
+    name="rlm_plan",
+    process_inputs=redact_trace_payload,
+    process_outputs=redact_trace_payload,
+)
 async def generate_search_plan(
     query: str,
     *,

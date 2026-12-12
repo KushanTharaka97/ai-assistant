@@ -44,6 +44,8 @@ def _test_settings(tmp_path: Path) -> Settings:
         google_api_key=SecretStr("test-google-key"),
         pinecone_api_key=SecretStr("test-pinecone-key"),
         jwt_secret=SecretStr("test-jwt-secret-key-at-least-32-bytes-long"),
+        langsmith_tracing=False,
+        langsmith_api_key=SecretStr(""),
         app_env="test",
         checkpoint_db=tmp_path / "checkpoints.sqlite",
         memory_db=tmp_path / "memory.sqlite",

@@ -21,6 +21,7 @@ from cb_assistant.api.schemas import FeedbackRequest, FeedbackResponse
 from cb_assistant.auth.deps import get_current_principal
 from cb_assistant.domain import Principal
 from cb_assistant.logging import get_logger
+from cb_assistant.observability.langsmith import record_langsmith_feedback
 from cb_assistant.security.pii import redact_pii
 
 router = APIRouter(tags=["feedback"])
@@ -72,6 +73,15 @@ async def submit_feedback(
         else default_feedback_handler
     )
     await handler(record)
+
+    settings = container.settings if container is not None else None
+    await record_langsmith_feedback(
+        body.run_id,
+        rating=body.rating,
+        comment=redaction.text,
+        user_id=principal.user_id,
+        settings=settings,
+    )
 
     _logger.info(
         "feedback.recorded",

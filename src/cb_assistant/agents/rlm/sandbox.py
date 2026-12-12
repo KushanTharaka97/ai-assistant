@@ -17,7 +17,10 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from langsmith import traceable
+
 from cb_assistant.errors import GuardrailViolation
+from cb_assistant.observability.langsmith import redact_trace_payload
 
 MAX_PLAN_CHARS = 4_000
 MAX_STEPS = 2_000
@@ -482,6 +485,12 @@ class _PlanEvaluator:
         raise SandboxViolation(f"Unsupported expression: {type(node).__name__}")
 
 
+@traceable(
+    run_type="chain",
+    name="rlm_sandbox",
+    process_inputs=redact_trace_payload,
+    process_outputs=redact_trace_payload,
+)
 def execute_sandboxed_plan(
     code: str,
     helpers: Mapping[str, Callable[..., Any]],

@@ -18,10 +18,12 @@ from datetime import date
 from typing import Any
 
 import structlog
+from langsmith import traceable
 
 from cb_assistant.config import Settings, get_settings
 from cb_assistant.domain import AccessLevel, Department, DocumentType, Principal
 from cb_assistant.errors import InvalidRequest, VectorDBError
+from cb_assistant.observability.langsmith import format_retriever_outputs, redact_trace_payload
 from cb_assistant.retrieval.embeddings import GeminiEmbedder
 from cb_assistant.retrieval.filters import allowed_access_levels, build_metadata_filter
 from cb_assistant.retrieval.models import (
@@ -275,6 +277,12 @@ class HybridRetriever:
                 f"Failed to query knowledge base namespace '{namespace}': {type(exc).__name__}"
             ) from exc
 
+    @traceable(
+        run_type="retriever",
+        name="hybrid_retriever_search",
+        process_inputs=redact_trace_payload,
+        process_outputs=format_retriever_outputs,
+    )
     async def search(
         self,
         query: str,
