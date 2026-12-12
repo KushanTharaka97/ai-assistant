@@ -9,8 +9,6 @@ Task: T11  (see docs/todo/T11-*.md)
 
 from __future__ import annotations
 
-import asyncio
-import json
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Any
@@ -20,6 +18,7 @@ from fastapi import APIRouter, Depends, Request
 from cb_assistant.api.schemas import FeedbackRequest, FeedbackResponse
 from cb_assistant.auth.deps import get_current_principal
 from cb_assistant.domain import Principal
+from cb_assistant.feedback.store import DEFAULT_FEEDBACK_DB, FeedbackStore
 from cb_assistant.logging import get_logger
 from cb_assistant.observability.langsmith import record_langsmith_feedback
 from cb_assistant.security.pii import redact_pii
@@ -27,22 +26,24 @@ from cb_assistant.security.pii import redact_pii
 router = APIRouter(tags=["feedback"])
 _logger = get_logger(__name__)
 
-DEFAULT_FEEDBACK_PATH = Path("./.data/feedback.jsonl")
-
-
-def _append_jsonl_sync(path: Path, record: dict[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as fh:
-        fh.write(json.dumps(record, ensure_ascii=False) + "\n")
-
 
 async def default_feedback_handler(
     record: dict[str, Any],
     *,
-    path: Path = DEFAULT_FEEDBACK_PATH,
+    db_path: Path = DEFAULT_FEEDBACK_DB,
 ) -> None:
-    """Append a feedback record to JSONL off the event loop."""
-    await asyncio.to_thread(_append_jsonl_sync, path, record)
+    """Persist a feedback record into the async SQLite `FeedbackStore`."""
+    async with FeedbackStore(db_path) as store:
+        await store.add_feedback(
+            user_id=str(record["user_id"]),
+            role=str(record["role"]),
+            department=str(record["department"]),
+            thread_id=str(record["thread_id"]),
+            message_id=str(record["message_id"]),
+            rating="up" if record.get("rating") == "up" else "down",
+            comment=str(record.get("comment") or ""),
+            run_id=str(record["run_id"]) if record.get("run_id") else None,
+        )
 
 
 @router.post("/feedback", response_model=FeedbackResponse)

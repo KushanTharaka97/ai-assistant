@@ -5,7 +5,7 @@ Priority: **P0** = must for POC, **P1** = should, **P2** = bonus / nice to have.
 
 | # | Task | Priority | Rubric weight it feeds | Est. | Done |
 |---|---|---|---|---|---|
-| T00 | [Bootstrap, accounts, smoke test](T00-bootstrap.md) | P0 | Code quality | 1h | [ ] |
+| T00 | [Bootstrap, accounts, smoke test](T00-bootstrap.md) | P0 | Code quality | 1h | [x] |
 | T01 | [Core: config, logging, errors, Gemini](T01-core.md) | P0 | Code quality, Async | 2h | [ ] |
 | T02 | [Ingestion: chunk, embed, BM25, Pinecone](T02-ingestion.md) | P0 | RAG 15% | 3h | [ ] |
 | T03 | [Auth, RBAC, token bucket](T03-auth-rbac-ratelimit.md) | P0 | RBAC 5%, Security | 2h | [ ] |

@@ -42,3 +42,10 @@
 - **Zero unregistered-type checkpoint warnings:** All structured state payloads are stored as JSON-safe dicts and validated into Pydantic v2 models at node boundaries, while `messages` remain LangChain `BaseMessage`s (`add_messages`).
 - **Event streaming (`agents/events.py`):** Activity events (`ActivityEvent{ts, node, kind, status, detail}`) are never stored in checkpointed state; they are streamed live via `get_stream_writer()` (`stream_mode="custom"`). Internal planning LLM calls (`supervisor`) are tagged with `TAG_NOSTREAM` so `stream_mode="messages"` streams only `response` tokens.
 - **Failure containment & bounded loops:** Every node catches domain and unexpected exceptions and records them in `errors` instead of crashing the graph. Validation retries are strictly bounded to `retries <= 2`, preventing infinite `validator -> supervisor` loops.
+
+
+## 6. Evaluation & feedback loop (T15)
+- **Automated offline evaluation (`scripts/run_eval.py`):** Evaluates `data/eval/golden_questions.jsonl` (G01–G12 across Viewer/Analyst/Admin, RBAC non-leakage on G08/G09, RLM G04, multi-turn G07->G11, HITL G12) and `data/eval/injection_prompts.jsonl` (I01–I10) offline by default, outputting a summary table and `.data/eval_report.json`, with opt-in `--mode live`, `--judge` (Gemini Pro faithfulness), and `--langsmith-dataset` upload.
+- **Weekly low-rated answers loop (`feedback/store.py` + `--feedback-report`):** Thumbs-down ratings are stored in SQLite (with PII redacted) and linked to LangSmith `run_id`s. Weekly review clusters low-rated comments to tune:
+  - **Retrieval (`HYBRID_ALPHA`):** When low-rated feedback cites missed exact IDs (`INC-2026-118`, `POL-FRD-005`) or specific policy numbers, lower `HYBRID_ALPHA` (e.g. `0.6 -> 0.5`) to increase BM25 lexical weight.
+  - **Prompts & golden regression:** When feedback cites verbosity, missing citations, or tone drift, tighten `response.md` / `supervisor.md` and promote the anonymized query into `golden_questions.jsonl`.
