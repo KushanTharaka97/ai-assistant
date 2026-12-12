@@ -11,11 +11,11 @@
 Security: memory is partitioned by `user_id`; never store content above the user's access level or raw PII; memory never overrides role.
 
 ## Checklist
-- [ ] `short_term.py` checkpointer factory + trimming (`trim_messages`).
-- [ ] `summarizer.py` summarise when > 3k tokens.
-- [ ] `long_term.py` store with `get_user_context`, `add_interaction`, `search_interactions(query, k)`.
-- [ ] `load_memory` and `memory_update` nodes emitting `memory.loaded` / `memory.updated` events.
-- [ ] Test: turn 2 "what did the review decide about it?" resolves "it" using turn 1.
+- [x] `short_term.py` checkpointer factory + trimming (`trim_messages`).
+- [x] `summarizer.py` summarise when > 3k tokens.
+- [x] `long_term.py` store with `get_user_context`, `add_interaction`, `search_interactions(query, k)`.
+- [x] `load_memory` and `memory_update` nodes emitting `memory.loaded` / `memory.updated` events.
+- [x] Test: turn 2 "what did the review decide about it?" resolves "it" using turn 1.
 
 ## Commit
 `feat(memory): checkpointed session memory, rolling summary, long-term user store`
