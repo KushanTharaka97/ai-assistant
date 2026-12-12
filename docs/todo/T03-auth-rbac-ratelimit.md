@@ -11,12 +11,12 @@
 | max AccessLevel | internal | confidential | restricted |
 
 ## Checklist
-- [ ] `users.py` load `data/users.json`; constant-time password compare; TODO hash with `hashlib.scrypt`.
-- [ ] `jwt.py` HS256, claims `sub, role, dept, exp`.
-- [ ] `rbac.py` `Permission` enum, `ROLE_PERMISSIONS`, `max_access_level(role)`, `can_use_tool(role, tool)`.
-- [ ] `deps.py` FastAPI deps `get_current_principal`, `require(Permission.X)`; 401 vs 403 semantics.
-- [ ] `rate_limiter.py` async token bucket: `capacity`, `refill_rate`, `asyncio.Lock` per user, monotonic clock, returns `retry_after`. Per-role thresholds from settings. Respond HTTP 429 + `Retry-After`, and emit a UI-friendly event.
-- [ ] Unit tests: burst allowed then blocked, refill after wait, user isolation, role-specific limits.
+- [x] `users.py` load `data/users.json`; constant-time password compare; TODO hash with `hashlib.scrypt`.
+- [x] `jwt.py` HS256, claims `sub, role, dept, exp`.
+- [x] `rbac.py` `Permission` enum, `ROLE_PERMISSIONS`, `max_access_level(role)`, `can_use_tool(role, tool)`.
+- [x] `deps.py` FastAPI deps `get_current_principal`, `require(Permission.X)`; 401 vs 403 semantics.
+- [x] `rate_limiter.py` async token bucket: `capacity`, `refill_rate`, `asyncio.Lock` per user, monotonic clock, returns `retry_after`. Per-role thresholds from settings. Respond HTTP 429 + `Retry-After`, and emit a UI-friendly event.
+- [x] Unit tests: burst allowed then blocked, refill after wait, user isolation, role-specific limits.
 
 ## Key principle
 Role comes ONLY from the verified JWT. It is placed in graph state by the API layer; LLM output can never change it.
