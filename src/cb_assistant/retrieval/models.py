@@ -143,6 +143,7 @@ class ScoreBreakdown(BaseModel):
     dense: float | None = None
     sparse: float | None = None
     rerank: float | None = None
+    rerank_rank: int | None = Field(default=None, ge=1)
 
 
 class RetrievedChunk(BaseModel):
@@ -164,6 +165,26 @@ class RetrievedChunk(BaseModel):
     scores: ScoreBreakdown
     namespace: str | None = None
 
+    @property
+    def dense_score(self) -> float | None:
+        """Dense similarity component when available."""
+        return self.scores.dense
+
+    @property
+    def sparse_score(self) -> float | None:
+        """Sparse BM25 component when available."""
+        return self.scores.sparse
+
+    @property
+    def fused_score(self) -> float:
+        """Combined hybrid dot-product score returned by Pinecone."""
+        return self.scores.hybrid
+
+    @property
+    def rerank_rank(self) -> int | None:
+        """1-based rank assigned by the reranker, or `None` if not reranked."""
+        return self.scores.rerank_rank
+
 
 class SearchRequest(BaseModel):
     """Structured hybrid search query parameters (RBAC filter is applied separately)."""
@@ -172,8 +193,11 @@ class SearchRequest(BaseModel):
 
     query: str = Field(min_length=1)
     namespaces: list[DocumentType] | None = None
-    top_k: int = Field(default=10, ge=1, le=100)
+    top_k: int = Field(default=20, ge=1, le=100)
+    top_n: int = Field(default=6, ge=1, le=100)
+    alpha: float | None = Field(default=None, ge=0.0, le=1.0)
     departments: list[Department] | None = None
+    document_types: list[DocumentType] | None = None
     tags: list[str] | None = None
     created_after: date | None = None
     created_before: date | None = None

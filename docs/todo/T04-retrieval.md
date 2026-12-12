@@ -9,11 +9,11 @@
 - Every result carries `doc_id, title, section, dense_score, sparse_score (if available), fused_score, rerank_rank`.
 
 ## Checklist
-- [ ] `filters.py` + unit tests (viewer never gets confidential/restricted clause).
-- [ ] `hybrid.py` async search, fusion tests (alpha=1 -> dense only, alpha=0 -> sparse only).
-- [ ] `reranker.py` with timeout + graceful fallback.
-- [ ] Emit retrieval events: `retrieval.started`, `retrieval.completed(n_hits, namespaces, latency_ms)`.
-- [ ] Vector DB failure raises `VectorDBError` (handled in T14).
+- [x] `filters.py` + unit tests (viewer never gets confidential/restricted clause).
+- [x] `hybrid.py` async search, fusion tests (alpha=1 -> dense only, alpha=0 -> sparse only).
+- [x] `reranker.py` with timeout + graceful fallback.
+- [x] Emit retrieval events: `retrieval.started`, `retrieval.completed(n_hits, namespaces, latency_ms)`.
+- [x] Vector DB failure raises `VectorDBError` (handled in T14).
 
 ## Acceptance
 Viewer asking about INC-2026-118 gets zero hits from that doc; analyst gets it.
