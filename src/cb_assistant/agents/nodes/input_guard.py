@@ -23,10 +23,6 @@ NodeCallable = Callable[[Mapping[str, Any]], Awaitable[dict[str, Any]]]
 
 
 def _latest_human_text(state: Mapping[str, Any]) -> str:
-    explicit = state.get("query")
-    if isinstance(explicit, str) and explicit.strip():
-        return explicit
-
     messages = state.get("messages")
     if isinstance(messages, Sequence):
         for msg in reversed(messages):
@@ -34,6 +30,10 @@ def _latest_human_text(state: Mapping[str, Any]) -> str:
                 return msg.content if isinstance(msg.content, str) else str(msg.content)
             if isinstance(msg, BaseMessage) and getattr(msg, "type", "") == "human":
                 return str(msg.content)
+
+    explicit = state.get("query")
+    if isinstance(explicit, str) and explicit.strip():
+        return explicit
     return ""
 
 
