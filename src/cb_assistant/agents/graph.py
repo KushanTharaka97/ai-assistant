@@ -20,6 +20,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
 from cb_assistant.agents.events import EventEmitter, emit_activity_event
+from cb_assistant.agents.nodes.human_approval import make_human_approval_node
 from cb_assistant.agents.nodes.input_guard import make_input_guard_node
 from cb_assistant.agents.nodes.load_memory import make_load_memory_node
 from cb_assistant.agents.nodes.memory_update import make_memory_update_node
@@ -205,9 +206,14 @@ def build_graph(
         deps.research_node or _make_default_research_node(emit=deps.emit),
     )
     builder.add_node("tool_executor", make_tool_executor_node(deps.gateway, emit=deps.emit))
+    default_hitl_node = (
+        make_human_approval_node(audit_logger=deps.gateway.audit_logger, emit=deps.emit)
+        if checkpointer is not None
+        else _make_default_human_approval_node(emit=deps.emit)
+    )
     builder.add_node(
         "human_approval",
-        deps.human_approval_node or _make_default_human_approval_node(emit=deps.emit),
+        deps.human_approval_node or default_hitl_node,
     )
     builder.add_node(
         "validator",
