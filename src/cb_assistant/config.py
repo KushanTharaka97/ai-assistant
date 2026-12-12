@@ -102,6 +102,11 @@ class Settings(BaseSettings):
     rlm_timeout_seconds: float = Field(default=90.0, gt=0.0)
     tool_timeout_seconds: float = Field(default=15.0, gt=0.0)
 
+    # --- Demo fault-injection switches (ignored when app_env == "prod") ---
+    fail_llm: bool = False
+    fail_pinecone: bool = False
+    fail_mcp: bool = False
+
     @field_validator("rate_limit_viewer", "rate_limit_analyst", "rate_limit_admin", mode="before")
     @classmethod
     def _validate_rate_limit(

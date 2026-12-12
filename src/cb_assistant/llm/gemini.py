@@ -18,6 +18,7 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 
 from cb_assistant.config import Settings, get_settings
 from cb_assistant.errors import CBError, LLMError
+from cb_assistant.resilience import check_fault_injection
 
 ModelKind = Literal["fast", "pro"]
 
@@ -90,6 +91,7 @@ async def ainvoke_chat(
     while preserving any `CBError` already raised.
     """
     try:
+        check_fault_injection("llm")
         if timeout_seconds is not None:
             async with asyncio.timeout(timeout_seconds):
                 return await model.ainvoke(input_data)

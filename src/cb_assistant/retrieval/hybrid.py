@@ -24,6 +24,7 @@ from cb_assistant.config import Settings, get_settings
 from cb_assistant.domain import AccessLevel, Department, DocumentType, Principal
 from cb_assistant.errors import InvalidRequest, VectorDBError
 from cb_assistant.observability.langsmith import format_retriever_outputs, redact_trace_payload
+from cb_assistant.resilience import check_fault_injection
 from cb_assistant.retrieval.embeddings import GeminiEmbedder
 from cb_assistant.retrieval.filters import allowed_access_levels, build_metadata_filter
 from cb_assistant.retrieval.models import (
@@ -301,6 +302,7 @@ class HybridRetriever:
         use_reranker: bool = True,
     ) -> list[RetrievedChunk]:
         """Execute RBAC-filtered hybrid search with namespace fan-out and optional reranking."""
+        check_fault_injection("pinecone", settings=self._settings)
         clean_query = query.strip()
         if not clean_query:
             raise InvalidRequest("Search query must not be empty.")

@@ -24,6 +24,7 @@ from cb_assistant.auth.rbac import Permission
 from cb_assistant.config import Settings, get_settings
 from cb_assistant.domain import Principal
 from cb_assistant.errors import MCPError, ToolTimeoutError
+from cb_assistant.resilience import check_fault_injection
 from cb_assistant.tools.base import BaseTool, ToolRisk
 
 logger = structlog.get_logger(__name__)
@@ -162,6 +163,11 @@ class MCPClientWrapper:
     async def call_tool(self, remote_tool_name: str, args: dict[str, Any]) -> Any:
         """Invoke a remote MCP tool with timeout, retries, and circuit-breaker protection."""
         self._circuit.ensure_available()
+        try:
+            check_fault_injection("mcp", settings=self._settings)
+        except MCPError:
+            self._circuit.record_failure()
+            raise
 
         last_exc: Exception | None = None
         total_attempts = 1 + self._max_retries

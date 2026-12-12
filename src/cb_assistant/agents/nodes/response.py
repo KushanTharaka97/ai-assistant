@@ -133,6 +133,30 @@ def _collect_doc_types(authorized_evidence: Sequence[Mapping[str, Any]]) -> list
     return doc_types
 
 
+def _format_llm_fallback_answer(
+    authorized_evidence: Sequence[Mapping[str, Any]],
+) -> str:
+    """Build a safe fallback answer preserving authorized retrieved sources when LLM fails."""
+    lines = ["I'm having trouble reasoning right now, please try again."]
+    doc_sources = [
+        ev
+        for ev in authorized_evidence
+        if ev.get("doc_id") and not str(ev.get("doc_id")).startswith("TOOL-")
+    ]
+    if doc_sources:
+        lines.append("\nRelevant authorized sources retrieved for your query:")
+        seen: set[str] = set()
+        for ev in doc_sources[:5]:
+            doc_id = str(ev["doc_id"])
+            if doc_id in seen:
+                continue
+            seen.add(doc_id)
+            title = str(ev.get("title") or doc_id)
+            excerpt = str(ev.get("text") or "").strip()[:180]
+            lines.append(f"- [{doc_id}] {title}: {excerpt}")
+    return "\n".join(lines)
+
+
 def make_response_node(
     llm: Runnable[Any, BaseMessage] | None = None,
     *,
@@ -247,23 +271,22 @@ def make_response_node(
             ai_msg = await ainvoke_chat(model, prompt_messages, timeout_seconds=timeout_seconds)
             raw_answer = _message_text(ai_msg).strip()
         except CBError as exc:
-            fallback_text = (
-                "I encountered a temporary issue generating the response. "
-                f"({exc.user_message})"
-            )
+            fallback_text = _format_llm_fallback_answer(authorized_evidence)
+            citations = _build_citations(authorized_evidence, ())
+            highest_level = _highest_access_level(authorized_evidence)
             emit_activity_event(
                 "response",
                 "response.generated",
                 status="error",
-                detail={"error_code": exc.code},
+                detail={"error_code": exc.code, "citations_count": len(citations)},
                 emit=emit,
             )
             emit_activity_event("response", "node.exit", status="error", emit=emit)
             return {
                 "messages": [AIMessage(content=fallback_text)],
                 "final_answer": fallback_text,
-                "citations": [],
-                "content_access_level": AccessLevel.PUBLIC.value,
+                "citations": citations,
+                "content_access_level": highest_level.value,
                 "errors": [f"response({exc.code}): {exc.user_message}"],
             }
         except Exception as exc:

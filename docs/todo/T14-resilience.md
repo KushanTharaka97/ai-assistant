@@ -18,9 +18,9 @@
 - Bounded retries, bounded recursion, per-node timeouts; the validator is the only node allowed to loop back.
 
 ## Checklist
-- [ ] `failure_handler.py`, circuit breaker utility, retry decorators.
-- [ ] Fault-injection switches via env (`FAIL_LLM=1`, `FAIL_PINECONE=1`, `FAIL_MCP=1`) for the demo.
-- [ ] `tests/integration/test_failure_modes.py` for each row.
+- [x] `failure_handler.py`, circuit breaker utility, retry decorators.
+- [x] Fault-injection switches via env (`FAIL_LLM=1`, `FAIL_PINECONE=1`, `FAIL_MCP=1`) for the demo.
+- [x] `tests/integration/test_failure_modes.py` for each row.
 
 ## Commit
 `feat(resilience): graceful degradation, circuit breakers, fault injection`

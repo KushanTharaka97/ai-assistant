@@ -20,6 +20,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
 from cb_assistant.agents.events import EventEmitter, emit_activity_event
+from cb_assistant.agents.nodes.failure_handler import make_failure_handler_node
 from cb_assistant.agents.nodes.human_approval import make_human_approval_node
 from cb_assistant.agents.nodes.input_guard import make_input_guard_node
 from cb_assistant.agents.nodes.load_memory import make_load_memory_node
@@ -118,24 +119,6 @@ def _make_default_human_approval_node(emit: EventEmitter | None = None) -> NodeC
     return human_approval
 
 
-def _make_default_failure_handler_node(emit: EventEmitter | None = None) -> NodeCallable:
-    """Graceful degradation placeholder until T14 failure handler is plugged in."""
-
-    async def failure_handler(state: Mapping[str, Any]) -> dict[str, Any]:
-        errors = list(state.get("errors") or [])
-        emit_activity_event(
-            "failure_handler",
-            "node.enter",
-            status="error",
-            detail={"error_count": len(errors)},
-            emit=emit,
-        )
-        emit_activity_event("failure_handler", "node.exit", status="ok", emit=emit)
-        return {}
-
-    return failure_handler
-
-
 def _route_after_input_guard(state: AgentState) -> str:
     return "response" if state.get("blocked") else "load_memory"
 
@@ -221,7 +204,7 @@ def build_graph(
     )
     builder.add_node(
         "failure_handler",
-        deps.failure_handler_node or _make_default_failure_handler_node(emit=deps.emit),
+        deps.failure_handler_node or make_failure_handler_node(emit=deps.emit),
     )
     builder.add_node(
         "response",

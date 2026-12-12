@@ -64,7 +64,7 @@ def _message_text(message: BaseMessage) -> str:
     return str(content)
 
 
-def _parse_plan_json(raw_text: str, fallback_query: str) -> SupervisorPlan:
+def _try_parse_plan_json(raw_text: str) -> SupervisorPlan | None:
     text = raw_text.strip()
     match = _JSON_BLOCK_RE.search(text)
     candidate = match.group(1) if match else text
@@ -81,8 +81,14 @@ def _parse_plan_json(raw_text: str, fallback_query: str) -> SupervisorPlan:
         if isinstance(parsed, Mapping):
             return SupervisorPlan.model_validate(parsed)
     except Exception as exc:
-        _logger.warning("supervisor.plan_json_fallback", error_type=type(exc).__name__)
+        _logger.warning("supervisor.plan_json_invalid", error_type=type(exc).__name__)
+    return None
 
+
+def _parse_plan_json(raw_text: str, fallback_query: str) -> SupervisorPlan:
+    parsed = _try_parse_plan_json(raw_text)
+    if parsed is not None:
+        return parsed
     return SupervisorPlan(
         intent=fallback_query[:120] or "knowledge_query",
         sub_tasks=[fallback_query] if fallback_query else [],
@@ -176,8 +182,27 @@ def make_supervisor_node(
                 prompt_messages,
                 timeout_seconds=timeout_seconds,
             )
-            plan = _parse_plan_json(_message_text(response), query)
-            plan = _apply_routing_rules(plan, query)
+            parsed_plan = _try_parse_plan_json(_message_text(response))
+            if parsed_plan is None:
+                # 1 repair retry on malformed structured output before defaulting to retrieval.
+                repair_messages = [
+                    *prompt_messages,
+                    response,
+                    HumanMessage(
+                        content=(
+                            "Your previous reply was not valid JSON matching the SupervisorPlan "
+                            "schema. Reply ONLY with valid JSON containing keys: "
+                            "intent, sub_tasks, route, namespaces, filters, needs_tools, alpha."
+                        )
+                    ),
+                ]
+                repair_resp = await ainvoke_chat(
+                    silent_model,
+                    repair_messages,
+                    timeout_seconds=timeout_seconds,
+                )
+                parsed_plan = _parse_plan_json(_message_text(repair_resp), query)
+            plan = _apply_routing_rules(parsed_plan, query)
         except CBError as exc:
             fallback = _apply_routing_rules(
                 SupervisorPlan(
