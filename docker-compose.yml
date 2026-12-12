@@ -1,29 +1,88 @@
-# T16 - Containerized deployment. Three services share one image build context.
+# T16 - Containerized deployment: mcp (:8001), api (:8000), and ui (:8501).
 services:
   mcp:
-    build: { context: ., dockerfile: docker/Dockerfile }
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
     command: python -m mcp_server.server
-    ports: ["8001:8001"]
-    volumes: ["./data:/app/data:ro"]
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./data:/app/data:ro
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import socket; socket.create_connection(('127.0.0.1', 8001), timeout=3).close()",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
   api:
-    build: { context: ., dockerfile: docker/Dockerfile }
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
     command: uvicorn cb_assistant.api.main:app --host 0.0.0.0 --port 8000
-    env_file: .env
+    env_file:
+      - .env
     environment:
       MCP_SERVER_URL: http://mcp:8001/mcp
       CHECKPOINT_DB: /app/.data/checkpoints.sqlite
       MEMORY_DB: /app/.data/memory.sqlite
-    ports: ["8000:8000"]
-    volumes: ["./data:/app/data:ro", "appdata:/app/.data"]
-    depends_on: [mcp]
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data:ro
+      - appdata:/app/.data
+    depends_on:
+      mcp:
+        condition: service_healthy
+    restart: unless-stopped
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/health')"]
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)",
+        ]
       interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
   ui:
-    build: { context: ., dockerfile: docker/Dockerfile }
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
     command: streamlit run ui/app.py --server.port 8501 --server.address 0.0.0.0
-    environment: { API_BASE_URL: http://api:8000 }
-    ports: ["8501:8501"]
-    depends_on: [api]
+    environment:
+      API_BASE_URL: http://api:8000
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./data:/app/data:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=3)",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
 volumes:
   appdata:

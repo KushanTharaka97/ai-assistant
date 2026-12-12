@@ -1,0 +1,29 @@
+# Secrets & local environment files (never bake into image)
+.env
+.env.*
+!.env.example
+
+# Local virtualenvs, git history, and caches
+.git
+.gitignore
+.venv
+venv
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Persistent runtime state & local databases
+.data/
+*.sqlite
+*.sqlite3
+*.db
+
+# Docs & tests (not needed at container runtime)
+docs/
+tests/
+data/eval/
