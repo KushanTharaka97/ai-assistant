@@ -63,10 +63,14 @@ TOOL_PERMISSIONS: dict[str, Permission] = {
     "python_analysis": Permission.PYTHON_ANALYSIS,
     "research": Permission.RESEARCH,
     "reindex": Permission.ADMIN_TOOLS,
+    "reindex_documents": Permission.ADMIN_TOOLS,
     "audit_log": Permission.ADMIN_TOOLS,
+    "get_audit_log": Permission.ADMIN_TOOLS,
 }
 
-HITL_TOOLS: frozenset[str] = frozenset({"reindex", "audit_log"})
+HITL_TOOLS: frozenset[str] = frozenset(
+    {"reindex", "reindex_documents", "audit_log", "get_audit_log"}
+)
 
 _MCP_TOOL_PREFIXES = ("mcp:", "mcp_")
 
