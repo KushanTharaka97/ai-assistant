@@ -39,6 +39,7 @@ services:
     volumes:
       - ./data:/app/data:ro
       - appdata:/app/.data
+      - ./.data/bm25_params.json:/app/.data/bm25_params.json:ro
     depends_on:
       mcp:
         condition: service_healthy

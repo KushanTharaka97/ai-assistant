@@ -4,7 +4,9 @@ FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONPATH=/app
+
 
 WORKDIR /app
 
@@ -15,6 +17,7 @@ RUN --mount=type=cache,target=/root/.cache/pip \
     pip install --no-build-isolation -e . || pip install -e .
 
 # Copy remaining runtime entrypoints (secrets and local artifacts excluded by .dockerignore).
+COPY .streamlit ./.streamlit
 COPY ui ./ui
 COPY mcp_server ./mcp_server
 COPY scripts ./scripts

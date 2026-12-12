@@ -222,3 +222,46 @@ async def test_ui_client_multi_turn_and_friendly_error_codes(
         assert "wait" in exc_429.value.user_message.lower()
 
     get_settings.cache_clear()
+
+
+def test_thinking_orb_html_reflects_active_nodes_and_escapes_html() -> None:
+    from ui.components.theme import build_thinking_orb_html
+
+    for node, expected_label in (
+        ("supervisor", "Supervisor Core"),
+        ("retrieval", "Hybrid Vector Engine"),
+        ("tool_executor", "MCP Tool Gateway"),
+        ("validator", "Evidence Validator"),
+        ("response", "Synthesis Core"),
+    ):
+        markup = build_thinking_orb_html(node, route="tool")
+        assert expected_label in markup
+        assert "cb-orb-card" in markup
+        assert "cb-stage-active" in markup
+        # No line may start with leading whitespace (CommonMark treats 4+ spaces as a code block)
+        assert all(not line.startswith(" ") for line in markup.splitlines())
+
+    # Ensure HTML injection in dynamic fields is escaped
+    escaped = build_thinking_orb_html("supervisor", state_label="<script>alert(1)</script>")
+    assert "<script>" not in escaped
+    assert "&lt;script&gt;" in escaped
+
+
+def test_neural_mesh_html_standby_active_and_safe() -> None:
+    from ui.components.theme import build_neural_mesh_html
+
+    standby = build_neural_mesh_html(active=False)
+    assert "cb-neural-card" in standby
+    assert "cb-synapse-flow" in standby
+    assert "cb-neuron-core" in standby
+    assert "STANDBY" in standby
+    assert all(not line.startswith(" ") for line in standby.splitlines())
+
+    active = build_neural_mesh_html(active=True, active_node="tool_executor")
+    assert "cb-neural-active" in active
+    assert "TOOL_EXECUTOR" in active
+    assert all(not line.startswith(" ") for line in active.splitlines())
+
+    escaped = build_neural_mesh_html(active=True, active_node="<img src=x>")
+    assert "<img" not in escaped
+    assert "&lt;IMG" in escaped

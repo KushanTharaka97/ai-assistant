@@ -24,6 +24,12 @@ from ui.components.activity_panel import (
 )
 from ui.components.chat import render_approval_box, render_chat_history, render_citations
 from ui.components.sidebar import render_sidebar
+from ui.components.theme import (
+    inject_cyber_theme,
+    render_bot_header,
+    render_neural_mesh,
+    render_thinking_orb,
+)
 
 
 def _init_session_state() -> None:
@@ -45,6 +51,8 @@ async def _stream_turn(
     answer_slot: Any,
     activity_slot: Any,
     tracker: ActivityTracker,
+    orb_slot: Any | None = None,
+    neural_slot: Any | None = None,
 ) -> dict[str, Any]:
     tokens: list[str] = []
     citations: list[dict[str, Any]] = []
@@ -52,10 +60,24 @@ async def _stream_turn(
     pending_approval: dict[str, Any] | None = None
     stream_error: str | None = None
 
+    if orb_slot is not None:
+        render_thinking_orb(orb_slot, "input_guard", state_label="Initializing neural pipeline")
+    if neural_slot is not None:
+        render_neural_mesh(neural_slot, active=True, active_node="input_guard")
+
     async for evt in client.stream_chat(token, prompt, thread_id=thread_id):
         if evt.event == "activity":
             tracker.apply(evt.data)
             render_activity_tracker(tracker, activity_slot)
+            if orb_slot is not None:
+                render_thinking_orb(
+                    orb_slot,
+                    tracker.current_node,
+                    state_label=tracker.state_label,
+                    route=tracker.route,
+                )
+            if neural_slot is not None:
+                render_neural_mesh(neural_slot, active=True, active_node=tracker.current_node)
         elif evt.event == "token":
             chunk = str(evt.data.get("text") or "")
             if chunk:
@@ -74,11 +96,25 @@ async def _stream_turn(
                 }
             )
             render_activity_tracker(tracker, activity_slot)
+            if orb_slot is not None:
+                render_thinking_orb(
+                    orb_slot,
+                    "human_approval",
+                    state_label=tracker.state_label,
+                    route=tracker.route,
+                )
+            if neural_slot is not None:
+                render_neural_mesh(neural_slot, active=True, active_node="human_approval")
         elif evt.event == "error":
             stream_error = str(evt.data.get("message") or "An error occurred during generation.")
         elif evt.event == "done":
             if evt.data.get("final_answer"):
                 final_answer = str(evt.data["final_answer"])
+
+    if orb_slot is not None:
+        orb_slot.empty()
+    if neural_slot is not None:
+        render_neural_mesh(neural_slot, active=False)
 
     if not final_answer:
         final_answer = "".join(tokens)
@@ -94,6 +130,7 @@ async def _stream_turn(
 def main() -> None:
     """Render the CB-Assist Streamlit web application."""
     st.set_page_config(page_title="CB-Assist", layout="wide")
+    inject_cyber_theme()
     _init_session_state()
 
     api_base_url = os.environ.get("API_BASE_URL", "http://localhost:8000")
@@ -103,13 +140,19 @@ def main() -> None:
 
     token = st.session_state.get("auth_token")
     if not token:
+        render_bot_header(signed_in=False)
         st.info("Sign in from the sidebar to start chatting with CB-Assist.")
         return
+
+    auth_user = st.session_state.get("auth_user") or {}
+    render_bot_header(signed_in=True, user_role=str(auth_user.get("role") or ""))
 
     chat_col, activity_col = st.columns([2, 1], gap="large")
 
     with activity_col:
         st.subheader("Agent Activity Panel")
+        neural_slot = st.empty()
+        render_neural_mesh(neural_slot, active=False)
         live_activity_slot = st.empty()
         render_activity_history(st.session_state["activity_history"])
 
@@ -134,6 +177,7 @@ def main() -> None:
 
             tracker = ActivityTracker(turn_label=prompt)
             with st.chat_message("assistant"):
+                orb_slot = st.empty()
                 answer_slot = st.empty()
                 try:
                     with st.status("Running CB-Assist agents...", expanded=False) as status_box:
@@ -146,6 +190,8 @@ def main() -> None:
                                 answer_slot=answer_slot,
                                 activity_slot=live_activity_slot,
                                 tracker=tracker,
+                                orb_slot=orb_slot,
+                                neural_slot=neural_slot,
                             )
                         )
                         status_box.update(
@@ -153,6 +199,8 @@ def main() -> None:
                             state="error" if outcome["error"] else "complete",
                         )
                 except APIError as exc:
+                    orb_slot.empty()
+                    render_neural_mesh(neural_slot, active=False)
                     if exc.status_code == 429:
                         st.session_state["rate_limit_notice"] = exc.user_message
                     elif exc.status_code == 401:
@@ -161,6 +209,8 @@ def main() -> None:
                     st.error(exc.user_message)
                     return
                 except Exception:
+                    orb_slot.empty()
+                    render_neural_mesh(neural_slot, active=False)
                     st.error("Unable to reach the CB-Assist API. Please try again.")
                     return
 
