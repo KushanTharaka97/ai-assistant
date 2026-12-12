@@ -1,0 +1,63 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cb-ai-assistant"
+version = "0.1.0"
+description = "Commercial Bank enterprise knowledge assistant: LangGraph + Gemini + Pinecone hybrid RAG + RLM"
+requires-python = ">=3.11"
+dependencies = [
+  # --- API / async ---
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "httpx>=0.27",
+  "sse-starlette>=2.1",
+  "pydantic>=2.8",
+  "pydantic-settings>=2.4",
+  "tenacity>=9.0",
+  "structlog>=24.4",
+  "pyjwt>=2.9",
+  # --- LLM / agents ---
+  "langgraph>=0.4",
+  "langgraph-checkpoint-sqlite>=2.0",
+  "aiosqlite>=0.20",
+  "langchain>=0.3",
+  "langchain-core>=0.3",
+  "langchain-google-genai>=2.1",
+  "langchain-mcp-adapters>=0.1",
+  "langsmith>=0.2",
+  # --- Retrieval ---
+  "pinecone>=5.0",
+  "pinecone-text>=0.9",
+  "python-frontmatter>=1.1",
+  # --- Tools / analysis ---
+  "mcp>=1.2",
+  "pandas>=2.2",
+  # --- UI ---
+  "streamlit>=1.39",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "pytest-cov", "ruff>=0.6", "mypy>=1.11", "respx"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["docs"]
+src = ["src", "tests", "ui", "mcp_server"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC", "S"]
+ignore = ["S101"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true

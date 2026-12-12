@@ -1,0 +1,98 @@
+[
+  {
+    "employee_id": "E1001",
+    "name": "Nuwan Perera",
+    "title": "Senior Engineering Manager, Payments",
+    "department": "payments",
+    "email": "nuwan.perera@combank.example",
+    "phone": "ext-4101"
+  },
+  {
+    "employee_id": "E1002",
+    "name": "Dilani Gunasekara",
+    "title": "SRE Lead",
+    "department": "infrastructure",
+    "email": "dilani.gunasekara@combank.example",
+    "phone": "ext-4120"
+  },
+  {
+    "employee_id": "E1003",
+    "name": "Chamari Silva",
+    "title": "Payments Gateway Lead",
+    "department": "payments",
+    "email": "chamari.silva@combank.example",
+    "phone": "ext-4105"
+  },
+  {
+    "employee_id": "E1004",
+    "name": "Ruwan Fernando",
+    "title": "Cards Platform Lead",
+    "department": "cards",
+    "email": "ruwan.fernando@combank.example",
+    "phone": "ext-4210"
+  },
+  {
+    "employee_id": "E1005",
+    "name": "Anjali Jayasuriya",
+    "title": "Core Banking Architect",
+    "department": "core_banking",
+    "email": "anjali.jayasuriya@combank.example",
+    "phone": "ext-4301"
+  },
+  {
+    "employee_id": "E1006",
+    "name": "Imesh Wickramasinghe",
+    "title": "Head of Digital Platforms",
+    "department": "digital_banking",
+    "email": "imesh.w@combank.example",
+    "phone": "ext-4402"
+  },
+  {
+    "employee_id": "E1007",
+    "name": "Kamal Rathnayake",
+    "title": "Network Operations Manager",
+    "department": "infrastructure",
+    "email": "kamal.rathnayake@combank.example",
+    "phone": "ext-4150"
+  },
+  {
+    "employee_id": "E1008",
+    "name": "Shanika Mendis",
+    "title": "Chief Information Security Officer",
+    "department": "security",
+    "email": "shanika.mendis@combank.example",
+    "phone": "ext-4001"
+  },
+  {
+    "employee_id": "E1009",
+    "name": "Tharindu Abeysekera",
+    "title": "Compliance Manager",
+    "department": "compliance",
+    "email": "tharindu.a@combank.example",
+    "phone": "ext-4501"
+  },
+  {
+    "employee_id": "E1010",
+    "name": "Priyanka De Alwis",
+    "title": "Head of Engineering",
+    "department": "infrastructure",
+    "email": "priyanka.dealwis@combank.example",
+    "phone": "ext-4010"
+  },
+  {
+    "employee_id": "E1011",
+    "name": "Sachith Bandara",
+    "title": "Fraud Risk Analyst",
+    "department": "security",
+    "email": "sachith.bandara@combank.example",
+    "phone": "ext-4012"
+  },
+  {
+    "employee_id": "E1012",
+    "name": "Madhavi Kulatunga",
+    "title": "HR Business Partner",
+    "department": "hr",
+    "email": "madhavi.k@combank.example",
+    "phone": "ext-4601"
+  }
+]

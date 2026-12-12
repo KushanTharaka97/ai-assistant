@@ -1,0 +1,82 @@
+[
+  {
+    "name": "payment-orchestrator",
+    "tier": "Tier-1",
+    "department": "payments",
+    "owner": "Nuwan Perera",
+    "oncall_rotation": "payments-oncall",
+    "runbook": null
+  },
+  {
+    "name": "payment-gateway-ceft",
+    "tier": "Tier-1",
+    "department": "payments",
+    "owner": "Chamari Silva",
+    "oncall_rotation": "payments-oncall",
+    "runbook": null
+  },
+  {
+    "name": "payment-gateway-slips",
+    "tier": "Tier-1",
+    "department": "payments",
+    "owner": "Chamari Silva",
+    "oncall_rotation": "payments-oncall",
+    "runbook": null
+  },
+  {
+    "name": "biller-aggregator-gateway",
+    "tier": "Tier-2",
+    "department": "payments",
+    "owner": "Chamari Silva",
+    "oncall_rotation": "payments-oncall",
+    "runbook": null
+  },
+  {
+    "name": "card-authorization",
+    "tier": "Tier-1",
+    "department": "cards",
+    "owner": "Ruwan Fernando",
+    "oncall_rotation": "cards-oncall",
+    "runbook": null
+  },
+  {
+    "name": "card-payment-service",
+    "tier": "Tier-1",
+    "department": "cards",
+    "owner": "Ruwan Fernando",
+    "oncall_rotation": "cards-oncall",
+    "runbook": null
+  },
+  {
+    "name": "core-ledger",
+    "tier": "Tier-1",
+    "department": "core_banking",
+    "owner": "Anjali Jayasuriya",
+    "oncall_rotation": "core-oncall",
+    "runbook": null
+  },
+  {
+    "name": "identity-provider",
+    "tier": "Tier-1",
+    "department": "digital_banking",
+    "owner": "Imesh Wickramasinghe",
+    "oncall_rotation": "digital-oncall",
+    "runbook": null
+  },
+  {
+    "name": "atm-network",
+    "tier": "Tier-2",
+    "department": "infrastructure",
+    "owner": "Kamal Rathnayake",
+    "oncall_rotation": "netops-oncall",
+    "runbook": null
+  },
+  {
+    "name": "mobile-banking-bff",
+    "tier": "Tier-1",
+    "department": "digital_banking",
+    "owner": "Imesh Wickramasinghe",
+    "oncall_rotation": "digital-oncall",
+    "runbook": null
+  }
+]

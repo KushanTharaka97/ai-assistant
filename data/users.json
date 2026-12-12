@@ -1,0 +1,26 @@
+{
+  "_note": "DEMO ONLY plaintext passwords. T03: hash with hashlib.scrypt; production would use Keycloak (Option B).",
+  "users": [
+    {
+      "username": "nimali.viewer",
+      "password": "Viewer#2026",
+      "role": "viewer",
+      "full_name": "Nimali Perera",
+      "department": "digital_banking"
+    },
+    {
+      "username": "kasun.analyst",
+      "password": "Analyst#2026",
+      "role": "analyst",
+      "full_name": "Kasun Ranasinghe",
+      "department": "payments"
+    },
+    {
+      "username": "admin.root",
+      "password": "Admin#2026",
+      "role": "admin",
+      "full_name": "Platform Administrator",
+      "department": "security"
+    }
+  ]
+}
