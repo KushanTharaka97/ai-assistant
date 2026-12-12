@@ -25,12 +25,12 @@ result = aggregate(findings, group_by="root_cause_category")
 ```
 
 ## Checklist
-- [ ] `budget.py`, `helpers.py`, `sandbox.py` (+ escape tests), `planner.py`, `research_agent.py`, `aggregator.py`.
-- [ ] Batch analyzer returns Pydantic `BatchFinding{doc_id, root_cause_category, impact, resolution, evidence_quote}`.
-- [ ] Partial failure: if one batch fails, aggregate others and flag `incomplete=true` (T14).
-- [ ] Resolve "last year" using `ASSUMED_TODAY`.
-- [ ] Events: `rlm.plan_generated`, `rlm.batch_started/finished`, `rlm.aggregating`.
-- [ ] Golden test G04 (as-of 2026-12-12, window starts 2025-12-12): expect 7 payments incidents (INC-2025-142, 2026-018, 071, 093, 118, 137, 152) plus card-payment INC-2026-044 if the planner treats it as a payment failure. Recurring causes: certificate_expiry x3, connection_pool_exhaustion x2 (INC-2025-031 is OUTSIDE the window - proves date filtering). Singletons: DB failover stale connections, missing idempotency, third-party latency.
+- [x] `budget.py`, `helpers.py`, `sandbox.py` (+ escape tests), `planner.py`, `research_agent.py`, `aggregator.py`.
+- [x] Batch analyzer returns Pydantic `BatchFinding{doc_id, root_cause_category, impact, resolution, evidence_quote}`.
+- [x] Partial failure: if one batch fails, aggregate others and flag `incomplete=true` (T14).
+- [x] Resolve "last year" using `ASSUMED_TODAY`.
+- [x] Events: `rlm.plan_generated`, `rlm.batch_started/finished`, `rlm.aggregating`.
+- [x] Golden test G04 (as-of 2026-12-12, window starts 2025-12-12): expect 7 payments incidents (INC-2025-142, 2026-018, 071, 093, 118, 137, 152) plus card-payment INC-2026-044 if the planner treats it as a payment failure. Recurring causes: certificate_expiry x3, connection_pool_exhaustion x2 (INC-2025-031 is OUTSIDE the window - proves date filtering). Singletons: DB failover stale connections, missing idempotency, third-party latency.
 
 ## Commit
 `feat(rlm): recursive research agent with sandboxed python search plans`

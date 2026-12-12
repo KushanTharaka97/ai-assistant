@@ -25,4 +25,20 @@
 - TODO: single choke point for authz/validation/timeouts/audit; agents never hold tool functions.
 
 ## 5. Multi-agent state management and failure containment
-- TODO: state ownership table (see ARCHITECTURE.md section 6), errors-as-data, bounded loops.
+- **State ownership & context isolation (`agents/state.py`):** Each node reads only the state slice it needs and returns only its owned state delta (no node may ever return or mutate `principal`):
+  | State key | Written by | Read by | Notes |
+  |---|---|---|---|
+  | `principal` | API / caller only | all nodes | JSON-safe dict (`Principal.model_dump(mode="json")`), immutable in graph |
+  | `query`, `blocked`, `block_message` | `input_guard`, `human_approval` | `load_memory`, `supervisor`, `retrieval`, `response` | PII-redacted query; `blocked=True` short-circuits to `response` |
+  | `user_context`, `past_interactions` | `load_memory` | `supervisor`, `response` | JSON-safe dicts partitioned by `user_id` |
+  | `summary` | `load_memory`, `memory_update` | `supervisor`, `response` | rolling summary when `messages > 3k` tokens |
+  | `plan`, `route` | `supervisor` | router edges, `retrieval`, `tool_executor` | structured `SupervisorPlan` JSON (`retrieval \| research \| tool \| direct`) |
+  | `evidence` | `retrieval`, `research`, `tool_executor` | `validator`, `response` | `dedupe_evidence` reducer deduplicates by `id` (keeps highest score) |
+  | `tool_results`, `pending_hitl` | `tool_executor`, `human_approval` | `validator`, `response`, router edges | sanitized via `ToolGateway`; default `human_approval` fails closed until T10 |
+  | `findings` | `research` | `validator`, `response` | includes `incomplete` flag |
+  | `validation`, `retries` | `validator` | router edges, `supervisor`, `response` | bounded loop (`retries <= 2`); sets `degraded=True` when exhausted |
+  | `errors` | any node | `failure_handler`, `response` | `append_errors` reducer; nodes catch `CBError` and convert to data |
+  | `final_answer`, `citations`, `content_access_level` | `response` | `memory_update`, API | produced only after citation validation + `OutputGuard` |
+- **Zero unregistered-type checkpoint warnings:** All structured state payloads are stored as JSON-safe dicts and validated into Pydantic v2 models at node boundaries, while `messages` remain LangChain `BaseMessage`s (`add_messages`).
+- **Event streaming (`agents/events.py`):** Activity events (`ActivityEvent{ts, node, kind, status, detail}`) are never stored in checkpointed state; they are streamed live via `get_stream_writer()` (`stream_mode="custom"`). Internal planning LLM calls (`supervisor`) are tagged with `TAG_NOSTREAM` so `stream_mode="messages"` streams only `response` tokens.
+- **Failure containment & bounded loops:** Every node catches domain and unexpected exceptions and records them in `errors` instead of crashing the graph. Validation retries are strictly bounded to `retries <= 2`, preventing infinite `validator -> supervisor` loops.
