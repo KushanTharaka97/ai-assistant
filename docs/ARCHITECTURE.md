@@ -18,6 +18,8 @@ flowchart LR
 ```
 
 ## 2. LangGraph flow
+> Generated Mermaid source from the compiled `StateGraph`: [docs/diagrams/graph.mmd](diagrams/graph.mmd) (re-generate anytime with `python scripts/render_graph.py --output docs/diagrams/graph.mmd`).
+
 ```mermaid
 flowchart TD
   S((START)) --> IG[input_guard]
