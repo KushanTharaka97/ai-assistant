@@ -3,7 +3,7 @@
 
 ## Design decisions
 - ONE serverless index, metric **dotproduct** (required for sparse-dense), dimension 768.
-- Namespaces = document_type (`incident`, `policy`, `architecture`, `runbook`, `product_spec`, `meeting_notes`). Lets the supervisor target namespaces and keeps IDF stats sensible per type.
+- Namespaces = document_type (`incident`, `policy`, `architecture`, `runbook`, `product_spec`, `meeting_notes`). Lets the supervisor target namespaces and keeps searches narrow. **BM25 is fitted ONCE on all chunks (global IDF), not per namespace** - T04 fans a query out over several namespaces and merges scores, so every namespace must use the same sparse encoder to keep scores comparable. Document this in the `sparse.py` docstring.
 - Dense: `gemini-embedding-001`, `task_type=RETRIEVAL_DOCUMENT` for docs, `RETRIEVAL_QUERY` for queries, `output_dimensionality=768`, L2-normalize (truncated dims are not normalized).
 - Sparse: `pinecone_text.sparse.BM25Encoder` fitted on ALL chunks; params saved to `.data/bm25_params.json`.
 - Chunk by markdown heading (`## Root Cause`) so citations point to a *section* and the RLM can fetch "targeted sections".

@@ -1,4 +1,5 @@
 # Working with an LLM coding agent - playbook
+> The example prompts below are specific to T02. For the reusable template with placeholders, see [PROMPT_TEMPLATES.md](PROMPT_TEMPLATES.md).
 
 ## The loop (repeat per task Txx)
 ```
