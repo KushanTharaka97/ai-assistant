@@ -11,14 +11,14 @@
   Store `created_ts` as integer (Pinecone range filters need numbers).
 
 ## Checklist
-- [ ] `models.py` Pydantic models.
-- [ ] `chunking.py` heading-based splitter + max 1200 chars with overlap; keeps front matter metadata.
-- [ ] `embeddings.py` async batching (<=100), tenacity retry on 429/5xx.
-- [ ] `sparse.py` fit/save/load/encode.
-- [ ] `pinecone_store.py` `ensure_index()`, `upsert(namespace, records)`, `query(...)`; wrap blocking SDK calls with `asyncio.to_thread` (or the `pinecone` async client `PineconeAsyncio`).
-- [ ] `ingest.py` + `scripts/ingest.py --recreate --namespace-by document_type`.
-- [ ] Print ingestion report: docs, chunks, per-namespace counts.
-- [ ] Unit tests for chunking (section titles, no empty chunks).
+- [x] `models.py` Pydantic models.
+- [x] `chunking.py` heading-based splitter + max 1200 chars with overlap; keeps front matter metadata.
+- [x] `embeddings.py` async batching (<=100), tenacity retry on 429/5xx.
+- [x] `sparse.py` fit/save/load/encode.
+- [x] `pinecone_store.py` `ensure_index()`, `upsert(namespace, records)`, `query(...)`; wrap blocking SDK calls with `asyncio.to_thread` (or the `pinecone` async client `PineconeAsyncio`).
+- [x] `ingest.py` + `scripts/ingest.py --recreate --namespace-by document_type`.
+- [x] Print ingestion report: docs, chunks, per-namespace counts.
+- [x] Unit tests for chunking (section titles, no empty chunks).
 
 ## Acceptance
 `make ingest` shows 30 docs -> N chunks across 6 namespaces; Pinecone console shows counts.
