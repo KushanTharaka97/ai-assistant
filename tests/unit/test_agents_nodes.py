@@ -24,6 +24,7 @@ from cb_assistant.security.output_guard import POLICY_DISCLAIMER
 from cb_assistant.tools.base import BaseTool, ToolRisk
 from cb_assistant.tools.gateway import ToolGateway
 from cb_assistant.tools.knowledge_search import KnowledgeSearchTool
+from cb_assistant.tools.mcp_client import MCPEmployeeLookupTool, MCPServiceCatalogTool
 from cb_assistant.tools.registry import ToolRegistry
 
 
@@ -283,3 +284,54 @@ async def test_response_node_verifies_citations_and_applies_output_guard() -> No
     assert delta["citations"][0]["doc_id"] == "POL-001"
     assert delta["content_access_level"] == "internal"
     assert "response.generated" in [e["kind"] for e in events]
+
+
+async def test_supervisor_prompt_includes_role_filtered_tool_schemas() -> None:
+    captured_prompts: list[str] = []
+
+    def _fake_llm(messages: Any) -> BaseMessage:
+        captured_prompts.append(str(messages[-1].content))
+        return AIMessage(
+            content=json.dumps(
+                {
+                    "intent": "Look up service ownership",
+                    "sub_tasks": ["look up payments switch"],
+                    "route": "tool",
+                    "namespaces": [],
+                    "filters": {},
+                    "needs_tools": [
+                        {"name": "mcp_service_catalog", "args": {"name": "Payments Switch"}}
+                    ],
+                    "alpha": 0.6,
+                }
+            )
+        )
+
+    registry = ToolRegistry([MCPEmployeeLookupTool(), MCPServiceCatalogTool()])
+    node = make_supervisor_node(llm=RunnableLambda(_fake_llm), tool_registry=registry)
+
+    analyst = Principal(user_id="kasun.analyst", role=Role.ANALYST, department=Department.PAYMENTS)
+    delta = await node(
+        {
+            "principal": principal_to_state(analyst),
+            "query": "Who owns the Payments Switch service?",
+            "messages": [HumanMessage(content="Who owns the Payments Switch service?")],
+        }
+    )
+    assert delta["route"] == "tool"
+    assert delta["plan"]["needs_tools"] == [
+        {"name": "mcp_service_catalog", "args": {"name": "Payments Switch"}}
+    ]
+    assert '"name": "string (required)"' in captured_prompts[0]
+    assert "mcp_service_catalog" in captured_prompts[0]
+
+    # Viewers are not authorized for MCP tools, so the prompt must not expose them.
+    viewer = Principal(user_id="u1", role=Role.VIEWER, department=Department.CARDS)
+    await node(
+        {
+            "principal": principal_to_state(viewer),
+            "query": "Who owns the Payments Switch service?",
+            "messages": [HumanMessage(content="Who owns the Payments Switch service?")],
+        }
+    )
+    assert "mcp_service_catalog" not in captured_prompts[1]

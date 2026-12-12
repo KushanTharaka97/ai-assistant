@@ -11,15 +11,16 @@ Task: T02  (see docs/todo/T02-*.md)
 from __future__ import annotations
 
 import math
+import re
 from typing import Any
 
 import structlog
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from tenacity import (
     AsyncRetrying,
+    RetryCallState,
     retry_if_exception,
     stop_after_attempt,
-    wait_exponential,
 )
 
 from cb_assistant.config import Settings, get_settings
@@ -28,6 +29,11 @@ from cb_assistant.errors import VectorDBError
 logger = structlog.get_logger(__name__)
 
 MAX_EMBEDDING_BATCH_SIZE = 100
+DEFAULT_EMBEDDING_BATCH_SIZE = 25
+MAX_RETRY_DELAY_SECONDS = 65.0
+_RETRY_DELAY_RE = re.compile(
+    r"(?i)(?:please\s+retry\s+in\s+(\d+(?:\.\d+)?)s|retryDelay['\"]?\s*:\s*['\"]?(\d+(?:\.\d+)?)s)"
+)
 _RETRYABLE_STATUS_CODES = frozenset({429, 500, 502, 503, 504})
 _RETRYABLE_MARKERS = (
     "429",
@@ -60,6 +66,37 @@ def _is_retryable_embedding_error(exc: BaseException) -> bool:
     return any(marker in msg for marker in _RETRYABLE_MARKERS)
 
 
+def _parse_retry_delay_seconds(exc: BaseException) -> float | None:
+    """Extract Google's suggested retry delay (e.g. `Please retry in 29.05s`) from a 429 error."""
+    match = _RETRY_DELAY_RE.search(str(exc))
+    if not match:
+        return None
+    raw = match.group(1) or match.group(2)
+    try:
+        delay = float(raw) + 1.0
+    except (TypeError, ValueError):
+        return None
+    return max(1.0, min(delay, MAX_RETRY_DELAY_SECONDS))
+
+
+def _embedding_retry_wait(retry_state: RetryCallState) -> float:
+    """Honor server-provided `retryDelay` on 429 errors; otherwise use exponential backoff."""
+    outcome = retry_state.outcome
+    if outcome is not None and outcome.failed:
+        exc = outcome.exception()
+        if exc is not None:
+            hinted = _parse_retry_delay_seconds(exc)
+            if hinted is not None:
+                logger.warning(
+                    "embeddings.rate_limited_waiting",
+                    attempt=retry_state.attempt_number,
+                    wait_seconds=round(hinted, 2),
+                )
+                return hinted
+    attempt = max(1, retry_state.attempt_number)
+    return float(min(8.0, 0.5 * (2 ** (attempt - 1))))
+
+
 class GeminiEmbedder:
     """Async batching wrapper around `GoogleGenerativeAIEmbeddings` with L2 normalization."""
 
@@ -68,8 +105,8 @@ class GeminiEmbedder:
         *,
         settings: Settings | None = None,
         client: Any | None = None,
-        batch_size: int = MAX_EMBEDDING_BATCH_SIZE,
-        max_attempts: int = 4,
+        batch_size: int = DEFAULT_EMBEDDING_BATCH_SIZE,
+        max_attempts: int = 5,
     ) -> None:
         if not 1 <= batch_size <= MAX_EMBEDDING_BATCH_SIZE:
             raise ValueError(f"batch_size must be between 1 and {MAX_EMBEDDING_BATCH_SIZE}.")
@@ -91,7 +128,7 @@ class GeminiEmbedder:
     async def _embed_doc_batch(self, batch: list[str]) -> list[list[float]]:
         async for attempt in AsyncRetrying(
             stop=stop_after_attempt(self._max_attempts),
-            wait=wait_exponential(multiplier=0.5, min=0.5, max=8.0),
+            wait=_embedding_retry_wait,
             retry=retry_if_exception(_is_retryable_embedding_error),
             reraise=True,
         ):
@@ -135,7 +172,7 @@ class GeminiEmbedder:
         try:
             async for attempt in AsyncRetrying(
                 stop=stop_after_attempt(self._max_attempts),
-                wait=wait_exponential(multiplier=0.5, min=0.5, max=8.0),
+                wait=_embedding_retry_wait,
                 retry=retry_if_exception(_is_retryable_embedding_error),
                 reraise=True,
             ):

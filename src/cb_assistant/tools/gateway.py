@@ -197,6 +197,16 @@ class ToolGateway:
         try:
             validated_args = tool.args_schema.model_validate(raw_args)
         except ValidationError as exc:
+            error_fields = [
+                {"loc": ".".join(str(p) for p in err.get("loc", ())), "type": err.get("type", "")}
+                for err in exc.errors()
+            ]
+            logger.warning(
+                "tool.invalid_args",
+                tool_name=tool.name,
+                error_fields=error_fields,
+                request_id=request_id,
+            )
             await self._audit_event(
                 principal=principal,
                 tool_name=tool.name,

@@ -180,6 +180,7 @@ def build_graph(
         make_supervisor_node(
             llm=deps.supervisor_llm,
             available_tools=available_tools,
+            tool_registry=deps.gateway.registry,
             emit=deps.emit,
         ),
     )

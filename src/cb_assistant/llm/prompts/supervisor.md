@@ -19,7 +19,9 @@ Routing rules:
 - `research`: Use whenever the user asks for cross-document synthesis, "payments outage trends",
   "summarise ALL" / "summarize all", "recurring" root causes, or multi-incident trend analysis.
 - `tool`: Use when the user needs live enterprise directory, service catalog, structured incident
-  records (`mcp_*`), Python data analysis (`python_analysis`), or admin tools.
+  records (`mcp_*`), Python data analysis (`python_analysis`), or admin tools. Populate
+  `needs_tools[*].args` using ONLY the exact parameter names listed under `Available tools`,
+  always including every `(required)` parameter and never inventing extra keys.
 - `retrieval`: Use for targeted policy, runbook, architecture, product spec, meeting note, or
   single-incident knowledge questions.
 - `direct`: Use only for simple greetings, clarifications, or meta-questions that require neither

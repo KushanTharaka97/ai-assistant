@@ -244,3 +244,16 @@ async def test_ingest_documents_end_to_end_with_fakes(tmp_path: Path) -> None:
     summary = format_ingestion_report(report)
     assert "Documents indexed : 30" in summary
     assert "incident:" in summary
+
+
+def test_embedding_retry_delay_parser_honors_google_429_hint() -> None:
+    from cb_assistant.retrieval.embeddings import _parse_retry_delay_seconds
+
+    msg_1 = RuntimeError("429 RESOURCE_EXHAUSTED. Please retry in 29.050165624s.")
+    assert _parse_retry_delay_seconds(msg_1) == pytest.approx(30.050165624, rel=1e-3)
+
+    msg_2 = RuntimeError("{'retryDelay': '18s'}")
+    assert _parse_retry_delay_seconds(msg_2) == 19.0
+
+    msg_3 = RuntimeError("transient 503 unavailable")
+    assert _parse_retry_delay_seconds(msg_3) is None

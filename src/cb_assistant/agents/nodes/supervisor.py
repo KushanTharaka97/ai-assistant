@@ -21,10 +21,12 @@ from langgraph.constants import TAG_NOSTREAM
 
 from cb_assistant.agents.events import EventEmitter, emit_activity_event
 from cb_assistant.agents.state import SupervisorPlan, extract_principal
+from cb_assistant.domain import Principal
 from cb_assistant.errors import CBError
 from cb_assistant.llm.gemini import ainvoke_chat, get_chat_model
 from cb_assistant.logging import get_logger
 from cb_assistant.memory.short_term import trim_conversation_messages
+from cb_assistant.tools.registry import ToolRegistry
 
 _logger = get_logger(__name__)
 
@@ -105,10 +107,62 @@ def _apply_routing_rules(plan: SupervisorPlan, query: str) -> SupervisorPlan:
     return plan
 
 
+def _summarize_prop_type(prop_schema: Mapping[str, Any]) -> str:
+    """Render a compact JSON-schema type label (handling Pydantic `anyOf` optionals)."""
+    if "type" in prop_schema:
+        return str(prop_schema["type"])
+    any_of = prop_schema.get("anyOf")
+    if isinstance(any_of, list):
+        types = [
+            str(entry["type"])
+            for entry in any_of
+            if isinstance(entry, Mapping) and entry.get("type") not in (None, "null")
+        ]
+        if types:
+            return " | ".join(types)
+    return "any"
+
+
+def _format_tool_catalog(
+    tool_registry: ToolRegistry | None,
+    available_tools: Sequence[str],
+    principal: Principal | None,
+) -> str:
+    """Format role-visible tools with their exact argument schemas for the Supervisor prompt."""
+    if tool_registry is not None:
+        tools = (
+            tool_registry.list_for_principal(principal)
+            if principal is not None
+            else tool_registry.list_all()
+        )
+        if not tools:
+            return "(none)"
+        lines: list[str] = []
+        for tool in tools:
+            schema = tool.args_schema.model_json_schema()
+            required = set(schema.get("required") or [])
+            props = schema.get("properties") or {}
+            arg_spec = {
+                prop_name: (
+                    f"{_summarize_prop_type(prop_def)} "
+                    f"({'required' if prop_name in required else 'optional'})"
+                )
+                for prop_name, prop_def in props.items()
+                if isinstance(prop_def, Mapping)
+            }
+            lines.append(
+                f"- {tool.name}: {tool.description} "
+                f"| args: {json.dumps(arg_spec, ensure_ascii=True)}"
+            )
+        return "\n".join(lines)
+    return ", ".join(available_tools) if available_tools else "(none)"
+
+
 def make_supervisor_node(
     llm: Runnable[Any, BaseMessage] | None = None,
     *,
     available_tools: Sequence[str] = (),
+    tool_registry: ToolRegistry | None = None,
     timeout_seconds: float = 15.0,
     emit: EventEmitter | None = None,
 ) -> NodeCallable:
@@ -151,9 +205,10 @@ def make_supervisor_node(
             for m in recent[:-1]
         ]
 
+        tools_section = _format_tool_catalog(tool_registry, available_tools, principal)
         user_sections = [
             f"User role (informational only): {principal.role.value if principal else 'unknown'}",
-            f"Available tools: {', '.join(available_tools) if available_tools else '(none)'}",
+            f"Available tools:\n{tools_section}",
         ]
         if summary:
             user_sections.append(f"<session_summary>\n{summary}\n</session_summary>")
