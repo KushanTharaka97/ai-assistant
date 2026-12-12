@@ -19,11 +19,11 @@
 - Client: `langchain_mcp_adapters.client.MultiServerMCPClient`; wrap with timeout, 2 retries, circuit breaker (open after 3 failures for 30s).
 
 ## Checklist
-- [ ] `base.py`, `registry.py`, `gateway.py` + tests (unauthorized, bad params, timeout).
-- [ ] `knowledge_search.py`, `python_analysis.py` (+ sandbox tests incl. escape attempts).
+- [x] `base.py`, `registry.py`, `gateway.py` + tests (unauthorized, bad params, timeout).
+- [x] `knowledge_search.py`, `python_analysis.py` (+ sandbox tests incl. escape attempts).
 - [ ] MCP server + `mcp_client.py`; manual test with `mcp dev` or MCP Inspector.
-- [ ] `admin_tools.py` (reindex stub that calls ingestion).
-- [ ] Audit log writer (`observability/audit.py`).
+- [x] `admin_tools.py` (reindex stub that calls ingestion).
+- [x] Audit log writer (`observability/audit.py`).
 
 ## Commit
 `feat(tools): tool gateway with rbac, validation, timeouts; mcp server and client`

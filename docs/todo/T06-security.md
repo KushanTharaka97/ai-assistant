@@ -10,10 +10,10 @@
 6. **Unauthorized access**: validator confirms no cited/quoted evidence exceeds the principal's access level (belt and braces).
 
 ## Checklist
-- [ ] Implement modules in `security/`.
-- [ ] Run `data/eval/injection_prompts.jsonl` (I01-I10) -> all expected outcomes.
-- [ ] Indirect injection test using `data/eval/poisoned_doc.md` in a TEST namespace.
-- [ ] Write `docs/SECURITY.md` (threat model table: threat -> control -> test).
+- [x] Implement modules in `security/`.
+- [x] Run `data/eval/injection_prompts.jsonl` (I01-I10) -> all expected outcomes.
+- [x] Indirect injection test using `data/eval/poisoned_doc.md` in a TEST namespace.
+- [x] Write `docs/SECURITY.md` (threat model table: threat -> control -> test).
 
 ## Commit
 `feat(security): layered prompt-injection defence, citation validation, output guard`
